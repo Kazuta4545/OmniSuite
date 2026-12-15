@@ -7,7 +7,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     function(db)
     local T = ns.Theme
     local FLAT = T.bar
-    for _, k in ipairs({ "minimap", "bars", "tooltips", "units", "fonts", "chat" }) do
+    for _, k in ipairs({ "minimap", "bars", "tooltips", "units", "fonts", "chat", "bags" }) do
         if db[k] == nil then db[k] = true end
     end
 
@@ -88,6 +88,57 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
         end
         for _, n in ipairs({ "MainMenuBarLeftEndCap", "MainMenuBarRightEndCap", "MainMenuBarTexture0",
             "MainMenuBarTexture1", "MainMenuBarTexture2", "MainMenuBarTexture3" }) do hide(_G[n]) end
+    end
+
+    ------------------------------------------------------------------ bag bar
+    -- Blizzard draws the bag bar (BagsBar) as a gold-framed atlas row: BorderArt frame atlas, a gold
+    -- icon-frame atlas on every slot and NineSlice dividers between them. Flat theme: hide all three
+    -- and give each bag slot the same 1px dark frame the action buttons get.
+    local BAG_SLOTS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
+        "CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton" }
+    local function restyleBagButton(b)
+        if type(b) ~= "table" or not b.GetObjectType then return end
+        -- Blizzard repaints these in BaseBagSlotButtonMixin:UpdateTextures (alpha + atlas), so this is
+        -- re-run on BAG_UPDATE_DELAYED rather than done once.
+        for _, g in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+            if b[g] then
+                local ok, t = pcall(b[g], b)
+                if ok then hide(t) end
+            end
+        end
+        if b.icon then
+            if b.SquareMask and b.icon.RemoveMaskTexture then pcall(b.icon.RemoveMaskTexture, b.icon, b.SquareMask) end
+            if not (b.GetName and b:GetName() == "KeyRingButton") then
+                pcall(b.icon.SetTexCoord, b.icon, 0.08, 0.92, 0.08, 0.92)
+            end
+        end
+        local f = frame(b, 1, -1)
+        f:SetBackdropColor(0, 0, 0, 0.6)
+        if b.Count and b.Count.SetTextColor then pcall(b.Count.SetTextColor, b.Count, T.gold[1], T.gold[2], T.gold[3]) end
+    end
+    local function hideBagDividers(bar)
+        if not bar.GetChildren then return end
+        for _, c in ipairs({ bar:GetChildren() }) do
+            -- the pool dividers are the unnamed Frame children; buttons and BagSlotCluster are named
+            if c.GetObjectType and c:GetObjectType() == "Frame" and not (c.GetName and c:GetName()) then hide(c) end
+        end
+    end
+    local bagHooks
+    local function skinBags()
+        local bar = _G.BagsBar
+        if bar then
+            hide(bar.BorderArt)
+            local panel = frame(bar, 3, -2) -- the theme's own flat panel with the bronze hairline
+            panel:SetBackdropColor(T.bg[1], T.bg[2], T.bg[3], 0.85)
+            hideBagDividers(bar)
+            if not bagHooks then
+                bagHooks = true
+                if hooksecurefunc and bar.UpdateDividers then
+                    pcall(hooksecurefunc, bar, "UpdateDividers", function(self) ns.Safe("Skin bags", hideBagDividers, self) end)
+                end
+            end
+        end
+        for _, n in ipairs(BAG_SLOTS) do restyleBagButton(_G[n]) end
     end
 
     ------------------------------------------------------------------ tooltips
@@ -218,7 +269,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     end
 
     ------------------------------------------------------------------ apply
-    local PARTS = { minimap = skinMinimap, bars = skinBars, tooltips = skinTooltips, units = skinUnits,
+    local PARTS = { minimap = skinMinimap, bars = skinBars, bags = skinBags, tooltips = skinTooltips, units = skinUnits,
         fonts = skinFonts, chat = skinChat }
     local function apply()
         if InCombatLockdown() then return false end
@@ -241,6 +292,8 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     -- Blizzard may repaint a bar when it updates, so re-apply our colours twice a second (cheap).
     C_Timer.NewTicker(0.5, function() if db.units then ns.Safe("Skin colours", colorBars) end end)
     ns:On("PET_BAR_UPDATE", function() if not InCombatLockdown() then ns.Safe("Skin bars", skinBars) end end, "Skin")
+    -- bag buttons are repainted by Blizzard's UpdateTextures after every bag change; re-hide the atlases
+    ns:On("BAG_UPDATE_DELAYED", function() if db.bags and not InCombatLockdown() then ns.Safe("Skin bags", skinBags) end end, "Skin bags")
 
     ------------------------------------------------------------------ probe (diagnostics only)
     -- "/omni skin probe": records which bag-bar and micro-menu frames exist and what their textures are,
@@ -331,7 +384,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
         ns.Print("skin probe saved (" .. #out .. " lines). /reload writes it to disk.")
     end
 
-    ns.Command("skin", "/omni skin [minimap|bars|tooltips|units|fonts|chat|probe] - toggle a part of the UI skin", function(arg)
+    ns.Command("skin", "/omni skin [minimap|bars|bags|tooltips|units|fonts|chat|probe] - toggle a part of the UI skin", function(arg)
         arg = (arg or ""):lower()
         if arg == "probe" then probe() return end
         if PARTS[arg] then
