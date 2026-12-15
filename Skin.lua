@@ -7,7 +7,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     function(db)
     local T = ns.Theme
     local FLAT = T.bar
-    for _, k in ipairs({ "minimap", "bars", "tooltips", "units", "fonts", "chat", "bags" }) do
+    for _, k in ipairs({ "minimap", "bars", "tooltips", "units", "fonts", "chat", "bags", "micro" }) do
         if db[k] == nil then db[k] = true end
     end
 
@@ -141,6 +141,44 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
         for _, n in ipairs(BAG_SLOTS) do restyleBagButton(_G[n]) end
     end
 
+    ------------------------------------------------------------------ micro menu
+    -- MicroMenu draws a gold frame (BorderArt) on a plate (BackgroundArt) behind the row, and every micro
+    -- button has its own gold plate atlas (Background / PushedBackground). Flat theme: hide all of them,
+    -- put the theme panel behind the row and the same 1px dark frame behind every micro button.
+    local MICRO_FALLBACK = { "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton",
+        "PlayerSpellsMicroButton", "TalentMicroButton", "AchievementMicroButton", "LegacyMicroButton",
+        "QuestLogMicroButton", "HousingMicroButton", "GuildMicroButton", "LFDMicroButton", "CollectionsMicroButton",
+        "EJMicroButton", "StoreMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+    local function restyleMicroButton(b)
+        if type(b) ~= "table" or not b.GetObjectType then return end
+        hide(b.Background) hide(b.PushedBackground) hide(b.Shadow) hide(b.PushedShadow)
+        local f = frame(b, 1, -1)
+        f:SetBackdropColor(0, 0, 0, 0.6)
+    end
+    local function skinMicro()
+        local menu = _G.MicroMenu
+        if menu then
+            hide(menu.BorderArt) hide(menu.BackgroundArt)
+            local panel = frame(menu, 5, -2)
+            panel:SetBackdropColor(T.bg[1], T.bg[2], T.bg[3], 0.85)
+        end
+        local done = {}
+        local list = type(MICRO_BUTTONS) == "table" and MICRO_BUTTONS or MICRO_FALLBACK
+        for _, n in ipairs(list) do
+            local b = _G[n]
+            if b then done[b] = true restyleMicroButton(b) end
+        end
+        -- buttons really inside the menu (MicroMenuMixin:AddButton reparents them there)
+        if menu and menu.GetChildren then
+            for _, c in ipairs({ menu:GetChildren() }) do
+                if not done[c] and c.GetObjectType and c:GetObjectType() == "Button" then
+                    done[c] = true
+                    restyleMicroButton(c)
+                end
+            end
+        end
+    end
+
     ------------------------------------------------------------------ tooltips
     local function themeTooltip(tt)
         if not tt then return end
@@ -269,8 +307,8 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     end
 
     ------------------------------------------------------------------ apply
-    local PARTS = { minimap = skinMinimap, bars = skinBars, bags = skinBags, tooltips = skinTooltips, units = skinUnits,
-        fonts = skinFonts, chat = skinChat }
+    local PARTS = { minimap = skinMinimap, bars = skinBars, bags = skinBags, micro = skinMicro, tooltips = skinTooltips,
+        units = skinUnits, fonts = skinFonts, chat = skinChat }
     local function apply()
         if InCombatLockdown() then return false end
         for k, fn in pairs(PARTS) do
@@ -384,7 +422,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
         ns.Print("skin probe saved (" .. #out .. " lines). /reload writes it to disk.")
     end
 
-    ns.Command("skin", "/omni skin [minimap|bars|bags|tooltips|units|fonts|chat|probe] - toggle a part of the UI skin", function(arg)
+    ns.Command("skin", "/omni skin [minimap|bars|bags|micro|tooltips|units|fonts|chat|probe] - toggle a part of the UI skin", function(arg)
         arg = (arg or ""):lower()
         if arg == "probe" then probe() return end
         if PARTS[arg] then
