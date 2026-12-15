@@ -118,20 +118,7 @@ ns:Module("Guide", "Leveling guide", "step-by-step route with arrow, auto-advanc
         return arg and tonumber((tostring(arg):match("%-?(%d+)"))) or nil
     end
 
-    local zoneIDs
-    local function zoneID(name)
-        local n = tonumber(name)
-        if n then return n end
-        if not zoneIDs then
-            zoneIDs = {}
-            pcall(function()
-                for _, m in ipairs(C_Map.GetMapChildrenInfo(947, nil, true) or {}) do
-                    if m.name and not zoneIDs[m.name] then zoneIDs[m.name] = m.mapID end
-                end
-            end)
-        end
-        return zoneIDs[name]
-    end
+    local zoneID = ns.ZoneID
 
     local OBJECTIVE = { accept = true, turnin = true, complete = true, xp = true, collect = true, train = true,
         zone = true, subzone = true }

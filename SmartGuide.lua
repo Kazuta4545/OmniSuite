@@ -83,25 +83,10 @@ ns:Module("SmartGuide", "Journey guide", "automatic leveling route from your que
     local _, race = UnitRace("player")
     local _, class = UnitClass("player")
 
-    local function call(f, ...)
-        if type(f) ~= "function" then return end
-        local r = { pcall(f, ...) }
-        if r[1] then return unpack(r, 2) end
-    end
+    local call = ns.Call
 
     ------------------------------------------------------------------ geometry
-    local zoneIDs
-    local function zoneID(name)
-        if not zoneIDs then
-            zoneIDs = {}
-            for _, root in ipairs({ 947, 1414, 1415, 12, 13 }) do
-                for _, m in ipairs(call(C_Map.GetMapChildrenInfo, root, nil, true) or {}) do
-                    if m.name and not zoneIDs[m.name] then zoneIDs[m.name] = m.mapID end
-                end
-            end
-        end
-        return zoneIDs[name]
-    end
+    local zoneID = ns.ZoneID
     local function worldPos(map, x, y)
         local c, v = call(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
         if c and v then return c, v.x, v.y end
@@ -194,7 +179,7 @@ ns:Module("SmartGuide", "Journey guide", "automatic leveling route from your que
     ------------------------------------------------------------------ route building
     local steps = {}
     local xpScale = 100
-    local function clean(v) if v == nil or ns.IsSecret(v) then return nil end return v end
+    local clean = ns.Clean
     db.classDone = db.classDone or {}
     local soonRef
     local function build()

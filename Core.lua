@@ -16,6 +16,16 @@ function ns.IsSecret(v)
     return issecretvalue(v) and true or false
 end
 
+-- pcall that returns nothing on failure: for C_* calls that may be missing or blocked on this client.
+function ns.Call(f, ...)
+    if type(f) ~= "function" then return end
+    local r = { pcall(f, ...) }
+    if r[1] then return unpack(r, 2) end
+end
+
+-- Secret values (combat) cannot be compared or turned into strings; treat them as absent.
+function ns.Clean(v) if v == nil or ns.IsSecret(v) then return nil end return v end
+
 -- Runs fn, and reports the first failure per tag in chat instead of breaking the addon.
 function ns.Safe(tag, fn, ...)
     local ok, err = pcall(fn, ...)
@@ -275,6 +285,35 @@ function ns.ClassColor(class)
 end
 function ns.Hex(r, g, b)
     return ("|cff%02x%02x%02x"):format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+end
+
+-- Zone name (or numeric map ID) -> map ID. Built once from the map DAG and shared by all map modules.
+local zoneIDs
+function ns.ZoneID(name)
+    if type(name) == "number" then return name end
+    if type(name) ~= "string" then return nil end
+    local n = tonumber(name)
+    if n then return n end
+    if not zoneIDs then
+        zoneIDs = {}
+        local ok = pcall(function()
+            for _, root in ipairs({ 947, 946, 1414, 1415, 12, 13 }) do
+                for _, m in ipairs(C_Map.GetMapChildrenInfo(root, nil, true) or {}) do
+                    if m.name and not zoneIDs[m.name] then zoneIDs[m.name] = m.mapID end
+                end
+            end
+        end)
+        if not ok or not next(zoneIDs) then
+            -- Forever may use different map roots, so scan map IDs directly.
+            pcall(function()
+                for id = 1, 2500 do
+                    local m = C_Map.GetMapInfo(id)
+                    if m and m.name and not zoneIDs[m.name] then zoneIDs[m.name] = id end
+                end
+            end)
+        end
+    end
+    return zoneIDs[name]
 end
 
 -- Fallback waypoint (the game's own map pin). The Waypoints module replaces this.

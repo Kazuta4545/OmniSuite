@@ -214,6 +214,7 @@ ns:Module("Skin", "UI skin", "minimal medieval restyle of minimap, action bars, 
     local bars = {}
     local function barRole(c)
         local name = (c.GetDebugName and select(2, pcall(c.GetDebugName, c))) or c:GetName() or ""
+        if ns.IsSecret(name) then return nil end -- secret frame names cannot be turned into strings in combat
         name = tostring(name):lower()
         if name:find("health") then return "health" end
         if name:find("mana") or name:find("power") then return "power" end

@@ -2,7 +2,7 @@
 ## Title: |cffd9b36cOmni|rSuite
 ## Notes: One standalone addon for WoW Forever: leveling route, talents and rotation, UI skin, bags, bank and alt tracker, chat, tooltips, cooldown numbers, cast bars, auras, mail, XP bars, reminders, loot log, AFK screen, auction prices, waypoints, rare alerts, boss timers and a damage meter.
 ## Author: OmniSuite
-## Version: 0.4.2
+## Version: 0.4.3
 ## SavedVariables: OmniSuiteDB
 
 Core.lua

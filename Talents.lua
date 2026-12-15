@@ -79,12 +79,7 @@ local ROTATIONS = {
     DRUID = { { "Mark of the Wild", buff = true }, { "Moonfire", dot = 12 }, { "Wrath" } },
 }
 
-local function call(f, ...)
-    if type(f) ~= "function" then return end
-    local r = { pcall(f, ...) }
-    if r[1] then return unpack(r, 2) end
-end
-local function clean(v) if v == nil or ns.IsSecret(v) then return nil end return v end
+local call, clean = ns.Call, ns.Clean
 
 ns:Module("Talents", "Talents + rotation", "next talent point and a cast-next icon  (/omni talents)", function(db)
     local _, class = UnitClass("player")

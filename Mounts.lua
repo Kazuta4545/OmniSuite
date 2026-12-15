@@ -98,31 +98,8 @@ ns:Module("Mounts", "Mount finder", "pick a mount, get waypoints to obtain it  (
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     local myF = faction == "Alliance" and "A" or faction == "Horde" and "H" or nil
 
-    -- Resolve zone names to map IDs once.
-    local zoneIDs
-    local function zoneID(name)
-        if not name then return nil end
-        if not zoneIDs then
-            zoneIDs = {}
-            pcall(function()
-                for _, root in ipairs({ 947, 946, 1414, 1415 }) do
-                    for _, m in ipairs(C_Map.GetMapChildrenInfo(root, nil, true) or {}) do
-                        if m.name and not zoneIDs[m.name] then zoneIDs[m.name] = m.mapID end
-                    end
-                end
-            end)
-            -- Fallback: Forever may use different map roots, so scan map IDs directly.
-            if not next(zoneIDs) then
-                pcall(function()
-                    for id = 1, 2500 do
-                        local m = C_Map.GetMapInfo(id)
-                        if m and m.name and not zoneIDs[m.name] then zoneIDs[m.name] = id end
-                    end
-                end)
-            end
-        end
-        return zoneIDs[name]
-    end
+    -- Resolve zone names to map IDs once (shared resolver in Core).
+    local zoneID = ns.ZoneID
 
     -- Is the mount already collected? Uses the mount journal when present, else the manual mark.
     local journal = {}

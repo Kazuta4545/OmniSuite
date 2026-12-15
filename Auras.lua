@@ -23,7 +23,7 @@ ns:Module("Auras", "Buffs & debuffs", "restyled buff/debuff icons with timers an
         if type(b) ~= "table" or not b.GetObjectType then return end
         if b.IsForbidden and b:IsForbidden() then return end
         local icon = b.Icon or b.icon
-        if not icon then return end
+        if type(icon) ~= "table" or not icon.SetTexCoord then return end -- aura buttons without a real icon texture
         if not b.omniFrame then
             icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             local f = CreateFrame("Frame", nil, b, "BackdropTemplate")
